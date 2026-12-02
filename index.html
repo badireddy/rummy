@@ -20,7 +20,7 @@
 html{background:#0a3a27}html,body{margin:0;min-height:100%}
 body{background:radial-gradient(120% 80% at 50% 30%,var(--felt2),var(--felt) 60%,var(--rail));background-attachment:fixed;color:var(--on);font:16px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 button,input{font:inherit}
-.wrap{max-width:980px;margin:0 auto;padding:12px max(3vw,12px) 120px}
+.wrap{max-width:980px;margin:0 auto;padding:12px max(3vw,12px) 190px}
 header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 header h1{font-size:22px;margin:0;font-weight:800;letter-spacing:-.01em}
 .pill{background:rgba(0,0,0,.25);border-radius:99px;padding:3px 10px;font-size:13px;color:var(--mute);white-space:nowrap}
@@ -55,13 +55,23 @@ input{min-height:48px;width:100%;border-radius:12px;border:2px solid rgba(255,25
 .card .s{position:absolute;right:10%;bottom:4%;font-size:calc(var(--w)*.5);line-height:1}
 .card .s2{position:absolute;left:13%;top:36%;font-size:calc(var(--w)*.24);line-height:1}
 .card.red{color:var(--red)}
-.card.jk .r{font-size:calc(var(--w)*.22);letter-spacing:.02em}.card.jk .s{color:var(--red)}
+.card.jk .r{font-size:calc(var(--w)*.3)}.card.jk .s{color:var(--red)}
 .card .w{position:absolute;right:6%;top:5%;background:var(--gold);color:var(--ink);border-radius:4px;font-size:calc(var(--w)*.17);font-weight:800;padding:0 3px;line-height:1.3}
 .card.back{background:repeating-linear-gradient(45deg,#a3241f 0 6px,#bf302a 6px 12px);border:4px solid var(--card)}
 .card.empty{background:rgba(0,0,0,.18);box-shadow:inset 0 0 0 2px rgba(255,255,255,.15)}
 .card.sel{transform:translateY(-14px);box-shadow:0 0 0 3px var(--gold),0 10px 18px rgba(0,0,0,.35)}
 .status{text-align:center;font-weight:500;font-size:17px;min-height:26px;margin:4px 0 10px;text-wrap:balance}
-.status.me{color:var(--gold)}
+.status.me{color:var(--ink);background:var(--gold);border-radius:12px;padding:8px 14px;width:fit-content;margin:4px auto 10px;font-weight:700}
+.hand .card{touch-action:none;cursor:grab}
+.dragghost{position:fixed;pointer-events:none;z-index:20;transform:translate(-50%,-65%) rotate(5deg) scale(1.08);margin:0!important}
+.dragghost .cnt{position:absolute;right:-8px;top:-8px;background:var(--red);color:#fff;border-radius:99px;font-size:13px;font-weight:800;padding:1px 7px}
+.grp.over .cards{outline:3px dashed var(--gold);outline-offset:6px;border-radius:8px}
+.hand.over{outline:3px dashed rgba(242,201,76,.5);outline-offset:4px;border-radius:12px}
+.pile.over .card{box-shadow:0 0 0 5px var(--gold),0 8px 20px rgba(0,0,0,.35)}
+.card .new{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);background:var(--gold);color:var(--ink);font-size:10px;font-weight:800;border-radius:4px;padding:1px 4px;line-height:1.2}
+.bar .r{display:flex;gap:8px;justify-content:center;width:100%;max-width:640px}
+.bar .r2 .btn{min-height:40px;font-size:14px;max-width:120px}
+.bar .msg{color:var(--mute);font-size:15px;text-align:center;min-height:44px;display:flex;align-items:center}
 .hand{display:flex;flex-wrap:wrap;gap:16px 14px;justify-content:center;padding-top:16px}
 .grp{display:flex;flex-direction:column;align-items:center;gap:6px}
 .grp .cards{display:flex}
@@ -70,7 +80,7 @@ input{min-height:48px;width:100%;border-radius:12px;border:2px solid rgba(255,25
 .grp .lab.ok{color:#9ff0bf}.grp .lab.pure{color:#063;background:#9ff0bf;font-weight:700}
 .grp .lab.mv{background:var(--gold);color:var(--ink);font-weight:700}
 .deadwood{text-align:center;color:var(--mute);font-size:14px;margin-top:14px}
-.bar{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(to top,rgba(4,26,17,.96),rgba(4,26,17,.85));padding:10px max(3vw,10px) calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;flex-wrap:wrap;backdrop-filter:blur(6px)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(to top,rgba(4,26,17,.96),rgba(4,26,17,.85));padding:10px max(3vw,10px) calc(10px + env(safe-area-inset-bottom));display:grid;justify-items:center;gap:8px;backdrop-filter:blur(6px)}
 .bar .btn{flex:1 1 0;max-width:170px;padding:0 4px;font-size:15px}
 .panel{background:rgba(0,0,0,.22);border-radius:16px;padding:16px;margin-top:16px}
 .panel h3{margin:0 0 10px;font-size:18px}
@@ -140,6 +150,7 @@ let me = code ? store.get('rummy:me:'+code) : null; // {token,name,host}
 let peer = null, conn = null, S = null, V = null, isHost = false;
 const conns = new Map(); // host: DataConnection -> {token,pid}
 let arr = [], sel = new Set(), lastRound = -1, arrTimer = null, showScores = false, online = false;
+let freshIds = new Set(), drag = null, pendingRender = false, lastDragEnd = 0, wasMyTurn = false;
 
 /* ---------- UI helpers ---------- */
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.display='none',2600); }
@@ -148,7 +159,7 @@ $('mNo').onclick=()=>$('modal').classList.remove('on');
 function net(state, txt){ $('netPill').hidden=false; $('dot').className='dot '+(state||''); $('netTxt').textContent=txt; online = state==='ok'; }
 function cardHTML(c, cls, wr){
   if(!c) return `<div class="card empty ${cls||''}"></div>`;
-  if(c.s==='J') return `<div class="card jk ${cls||''}"><span class="r">JOKER</span><span class="s">★</span></div>`;
+  if(c.s==='J') return `<div class="card jk ${cls||''}"><span class="r">JK</span><span class="s">★</span></div>`;
   const red = c.s==='H'||c.s==='D'; const wild = wr!=null && c.r===wr;
   return `<div class="card ${red?'red':''} ${cls||''}"><span class="r">${RK[c.r]||c.r}</span><span class="s2">${SYM[c.s]}</span><span class="s">${SYM[c.s]}</span>${wild?'<span class="w">J</span>':''}</div>`;
 }
@@ -181,7 +192,10 @@ function home(){
 
 function render(){
   if(!V) return;
+  if(drag && drag.moved){ pendingRender = true; return; }
   const v = V, wr = v.wr;
+  if(v.myTurn && !wasMyTurn){ try{ navigator.vibrate && navigator.vibrate(120); }catch(e){} toast('Your turn'); }
+  wasMyTurn = v.myTurn; document.title = v.myTurn ? '● Your turn · Rummy' : 'Rummy Table';
   $('codePill').hidden=false; $('codePill').textContent='Table '+v.code.toUpperCase()+(v.round?' · Round '+v.round:'');
   $('scoreBtn').hidden = !v.history.length;
   // keep my arrangement in step with my hand
@@ -232,9 +246,9 @@ function statusText(v){
   if(v.phase==='play'){
     if(v.out==='drop') return 'You dropped. Watching the rest of the round.';
     if(v.out==='wrong') return 'Wrong show, 80 points. Watching the rest of the round.';
-    if(v.myTurn && !v.drew) return 'Your turn: tap the deck or the open pile';
-    if(v.myTurn) return 'Select one card to discard, or declare';
-    return turnP ? 'Waiting for ' + turnP.name : '';
+    if(v.myTurn && !v.drew) return 'Your turn: pick a card from the deck or the open pile';
+    if(v.myTurn) return 'Now tap a card and Discard it, or drag it onto the open pile';
+    return turnP ? turnP.name + '’s turn' : '';
   }
   if(v.phase==='show'){
     if(win && win.pid===v.me) return 'You declared! Waiting for the others to submit.';
@@ -252,7 +266,7 @@ function handHTML(v, byId){
   const out = groups.map((g,gi)=>{
     const k = R.classify(g, wr); const pts = g.reduce((a,c)=>a+R.value(c,wr),0);
     const lab = moving ? 'Move here' : (k==='none' ? (g.length<3?'':'Not a group · ')+pts+' pts' : KIND[k]);
-    return `<div class="grp"><div class="cards">${g.map(c=>cardHTML(c, sel.has(c.id)?'sel':'', wr).replace('<div class="card','<button data-id="'+esc(c.id)+'" aria-label="'+esc(cname(c))+'" class="card').replace(/<\/div>$/,'</button>')).join('')}</div>
+    return `<div class="grp" data-gi="${gi}"><div class="cards">${g.map(c=>cardHTML(c, sel.has(c.id)?'sel':'', wr).replace('<div class="card','<button data-id="'+esc(c.id)+'" aria-label="'+esc(cname(c))+'" class="card').replace(/<\/div>$/, (freshIds.has(c.id)?'<span class="new">NEW</span>':'')+'</button>')).join('')}</div>
       <button class="lab ${moving?'mv':k==='pure'?'pure':k!=='none'?'ok':''}" data-g="${gi}">${esc(lab)}</button></div>`;
   }).join('');
   const dw = R.scoreHand(groups, wr);
@@ -280,8 +294,8 @@ function scoreText(v){
 }
 function rulesHTML(){
   return `<details class="rules panel"><summary>How to play</summary><ul>
-  <li>Each player gets 13 cards. On your turn, take one card from the deck or the open pile, then discard one.</li>
-  <li>Tap cards to select them, then tap <b>Group</b> to put them together, or tap a group’s label to move them there.</li>
+  <li>Each player gets 13 cards. On your turn (your name glows and the buttons light up), pick a card from the deck or the open pile, then discard one: tap it and hit Discard, or drag it onto the open pile.</li>
+  <li>Arrange your hand by dragging cards between groups, or into empty space to start a new group. You can also tap cards to select them, then tap <b>Group</b>.</li>
   <li>Declare when all 13 cards sit in valid groups: at least two sequences, and at least one of them pure (no joker standing in). Sets are 3–4 cards of one rank in different suits.</li>
   <li>The card face-up next to the deck is the cut joker: every card of that rank is wild (marked J), as are printed jokers.</li>
   <li>Points: A, K, Q and J count 10, number cards their face value, jokers 0, capped at 80. Dropping costs 20 before your first draw, 40 later. A wrong show costs 80.</li>
@@ -290,27 +304,34 @@ function rulesHTML(){
 
 function barHTML(v){
   const b = $('bar'); let h='';
-  if(v.phase==='lobby'){ if(isHost) h = `<button class="btn red" id="aDeal" ${v.players.length<2?'disabled':''}>Deal</button>`; }
+  const byId = new Map(v.hand.map(c=>[c.id,c]));
+  const arrange = `<div class="r r2"><button class="btn ghost" id="aSort">Sort</button><button class="btn ghost" id="aGroup" ${sel.size<1?'disabled':''}>${sel.size>1?'Group '+sel.size:'Group'}</button>${sel.size?'<button class="btn ghost" id="aClear">Unselect</button>':''}</div>`;
+  if(v.phase==='lobby'){ if(isHost) h = `<div class="r"><button class="btn red" id="aDeal" ${v.players.length<2?'disabled':''}>Deal</button></div>`; }
   else if(v.phase==='play' && v.inRound && !v.out){
-    const one = sel.size===1;
-    h = `<button class="btn ghost" id="aSort">Sort</button><button class="btn ghost" id="aGroup" ${sel.size<1?'disabled':''}>Group</button>
-         <button class="btn" id="aDiscard" ${v.myTurn&&v.drew&&one?'':'disabled'}>Discard</button>
-         <button class="btn red" id="aDeclare" ${v.myTurn&&v.drew&&one?'':'disabled'}>Declare</button>
-         <button class="btn ghost" id="aDrop" ${v.myTurn&&!v.drew?'':'disabled'}>Drop</button>`;
+    let r1;
+    if(!v.myTurn){ const tp=v.players.find(p=>p.turn); r1 = `<div class="msg">${esc(tp?tp.name+'’s turn.':'')} Arrange your cards while you wait.</div>`; }
+    else if(!v.drew) r1 = `<button class="btn red" id="aDeck">Pick from deck</button><button class="btn" id="aOpenPick" ${v.openTop?'':'disabled'}>Take ${esc(cname(v.openTop))}</button><button class="btn ghost" id="aDrop">Drop</button>`;
+    else { const c = sel.size===1 ? byId.get([...sel][0]) : null;
+      r1 = `<button class="btn red" id="aDiscard" ${c?'':'disabled'}>${c?'Discard '+esc(cname(c)):sel.size>1?'Select just 1 to discard':'Tap a card to discard'}</button><button class="btn" id="aDeclare">Declare</button>`; }
+    h = `<div class="r">${r1}</div>${arrange}`;
   }
   else if(v.phase==='show'){
-    if(v.inRound && !v.out && !v.submitted && !v.players.find(p=>p.pid===v.me&&p.winner)) h = `<button class="btn ghost" id="aSort">Sort</button><button class="btn ghost" id="aGroup" ${sel.size<1?'disabled':''}>Group</button><button class="btn red" id="aSubmit">Submit</button>`;
-    if(isHost) h += `<button class="btn ghost" id="aForce">Finish round</button>`;
+    if(v.inRound && !v.out && !v.submitted && !v.players.find(p=>p.pid===v.me&&p.winner)) h = `<div class="r"><button class="btn red" id="aSubmit">Submit my groups</button></div>${arrange}`;
+    if(isHost) h += `<div class="r"><button class="btn ghost" id="aForce">Finish round now</button></div>`;
   }
-  else if(v.phase==='done' && isHost) h = `<button class="btn red" id="aDeal">Deal next round</button>`;
+  else if(v.phase==='done' && isHost) h = `<div class="r"><button class="btn red" id="aDeal">Deal next round</button></div>`;
   b.innerHTML = h; b.hidden = !h;
   const on = (id, fn) => { const e=$(id); if(e) e.onclick=fn; };
   on('aDeal', ()=>send({t:'deal'}));
+  on('aDeck', ()=>pick('closed'));
+  on('aOpenPick', ()=>pick('open'));
   on('aSort', ()=>{ autoSort(v.hand, v.wr); sel.clear(); arrChanged(); render(); });
-  on('aGroup', ()=>{ const ids=[...sel]; arr = arr.map(g=>g.filter(id=>!sel.has(id))).filter(g=>g.length); arr.push(ids); sel.clear(); arrChanged(); render(); });
-  on('aDiscard', ()=>{ const id=[...sel][0]; sel.clear(); send({t:'discard', id}); });
+  on('aClear', ()=>{ sel.clear(); render(); });
+  on('aGroup', ()=>{ moveTo([...sel], -1); });
+  on('aDiscard', ()=>{ const id=[...sel][0]; doDiscard(id); });
   on('aDeclare', ()=>{
-    const id=[...sel][0]; const byId=new Map(v.hand.map(c=>[c.id,c]));
+    if(sel.size!==1) return toast('First tap the one card you’ll finish with, then Declare');
+    const id=[...sel][0];
     const groups = arr.map(g=>g.filter(x=>x!==id).map(x=>byId.get(x)).filter(Boolean)).filter(g=>g.length);
     const chk = R.validDeclare(groups, v.wr);
     ask('Declare?', 'You finish with ' + cname(byId.get(id)) + '. ' + (chk.ok ? 'Your other 13 cards look valid.' : 'Careful: ' + chk.why + '. A wrong show costs 80 points.'), chk.ok?'Declare':'Declare anyway',
@@ -321,23 +342,102 @@ function barHTML(v){
   on('aForce', ()=>ask('Finish the round now?', 'Anyone who hasn’t submitted is scored on their current arrangement.', 'Finish', ()=>send({t:'force'})));
 }
 
+/* Turn actions, with a reason whenever something can't happen yet */
+function whyNot(){
+  const v=V; if(!v) return 'Not connected yet';
+  if(v.phase!=='play') return v.phase==='lobby' ? 'Waiting for the host to deal' : 'The round is over';
+  if(!v.inRound) return 'You’ll be dealt in next round';
+  if(v.out) return 'You’re out of this round';
+  if(!v.myTurn){ const tp=v.players.find(p=>p.turn); return 'It’s ' + (tp?tp.name:'someone else') + '’s turn'; }
+  return null;
+}
+function pick(from){
+  const w=whyNot(); if(w) return toast(w);
+  if(V.drew) return toast('You already picked a card. Now discard one.');
+  if(from==='open' && !V.openTop) return toast('The open pile is empty');
+  freshIds = new Set(); send({t:'draw', from});
+}
+function doDiscard(id){
+  const w=whyNot(); if(w) return toast(w);
+  if(!V.drew) return toast('Pick a card from the deck or open pile first');
+  sel.clear(); freshIds = new Set(); send({t:'discard', id});
+}
+// Move cards into group gi at position idx (gi -1 = a new group at the end)
+function moveTo(ids, gi, idx){
+  if(!ids.length) return;
+  const set = new Set(ids);
+  let target = gi>=0 && arr[gi] ? arr[gi] : null;
+  if(target && idx!=null){ // position counted among cards that stay
+    const keep = target.filter(x=>!set.has(x)); keep.splice(Math.min(idx, keep.length), 0, ...ids); target = keep;
+  } else if(target) target = target.filter(x=>!set.has(x)).concat(ids);
+  arr = arr.map((g,i)=> i===gi ? target : g.filter(x=>!set.has(x)));
+  if(gi<0) arr.push(ids.slice());
+  arr = arr.filter(g=>g.length); sel.clear(); arrChanged(); render();
+}
+
 function bind(v){
   const h = $('hand');
-  if(h) h.onclick = e => {
-    const c = e.target.closest('[data-id]'); const g = e.target.closest('[data-g]');
-    if(c){ const id=c.dataset.id; sel.has(id)?sel.delete(id):sel.add(id); render(); }
-    else if(g && sel.size){ const gi=+g.dataset.g; const target=arr[gi]; const ids=[...sel];
-      arr = arr.map((x,i)=>i===gi?x.filter(id=>!sel.has(id)):x.filter(id=>!sel.has(id)));
-      arr[gi] = arr[gi].concat(ids); arr = arr.filter(x=>x.length); sel.clear(); arrChanged(); render(); }
-  };
+  if(h){
+    h.onclick = e => {
+      if(Date.now() - lastDragEnd < 350) return;
+      const c = e.target.closest('[data-id]'); const g = e.target.closest('[data-g]');
+      if(c){ const id=c.dataset.id; sel.has(id)?sel.delete(id):sel.add(id); render(); }
+      else if(g && sel.size) moveTo([...sel], +g.dataset.g);
+    };
+    h.onpointerdown = e => {
+      const c = e.target.closest('[data-id]'); if(!c || e.button>0) return;
+      drag = {id:c.dataset.id, x:e.clientX, y:e.clientY, pid:e.pointerId, moved:false};
+    };
+  }
   const pc=$('pClosed'), po=$('pOpen');
-  if(pc) pc.onclick = ()=>{ if(v.myTurn && !v.drew) send({t:'draw', from:'closed'}); };
-  if(po) po.onclick = ()=>{ if(v.myTurn && !v.drew && v.openTop) send({t:'draw', from:'open'}); };
+  if(pc) pc.onclick = ()=>pick('closed');
+  if(po) po.onclick = ()=>{ if(V.myTurn && V.drew && sel.size===1) doDiscard([...sel][0]); else pick('open'); };
   const cl=$('copyLink'); if(cl) cl.onclick = ()=>copy($('lnk').textContent, 'Link copied');
   const cs=$('copyScores'); if(cs) cs.onclick = ()=>copy(scoreText(v), 'Scores copied');
   const rb=$('resetBtn'); if(rb) rb.onclick = ()=>ask('Start a new game?', 'All scores go back to zero. Players stay at the table.', 'Reset', ()=>send({t:'reset'}));
   document.querySelectorAll('[data-kick]').forEach(b=>b.onclick=()=>send({t:'kick', pid:b.dataset.kick}));
 }
+
+/* Drag cards between groups, into empty space for a new group, or onto the open pile to discard */
+function targetAt(x,y){
+  const el = document.elementFromPoint(x,y); if(!el) return {};
+  const pile = el.closest('#pOpen'); if(pile) return {kind:'pile', el:pile};
+  const g = el.closest('.grp'); if(g) return {kind:'grp', el:g, gi:+g.dataset.gi};
+  const h = el.closest('#hand'); if(h) return {kind:'new', el:h};
+  return {};
+}
+function clearOver(){ document.querySelectorAll('.over').forEach(e=>e.classList.remove('over')); }
+window.addEventListener('pointermove', e=>{
+  if(!drag || e.pointerId!==drag.pid) return;
+  if(!drag.moved){
+    if(Math.hypot(e.clientX-drag.x, e.clientY-drag.y) < 10) return;
+    const src = document.querySelector('[data-id="'+CSS.escape(drag.id)+'"]'); if(!src){ drag=null; return; }
+    drag.moved = true; drag.ids = sel.has(drag.id) ? [...sel] : [drag.id];
+    const g = src.cloneNode(true); g.classList.add('dragghost'); g.classList.remove('sel');
+    if(drag.ids.length>1){ const n=document.createElement('span'); n.className='cnt'; n.textContent=drag.ids.length; g.appendChild(n); }
+    document.body.appendChild(g); drag.ghost = g;
+  }
+  e.preventDefault();
+  drag.ghost.style.left = e.clientX+'px'; drag.ghost.style.top = e.clientY+'px';
+  clearOver(); const t = targetAt(e.clientX, e.clientY); if(t.el) t.el.classList.add('over');
+}, {passive:false});
+function endDrag(e, drop){
+  if(!drag || e.pointerId!==drag.pid) return;
+  const d = drag; drag = null;
+  if(!d.moved) return;
+  lastDragEnd = Date.now(); d.ghost.remove(); clearOver();
+  const t = drop ? targetAt(e.clientX, e.clientY) : {};
+  if(t.kind==='pile'){ if(d.ids.length!==1) toast('Drag just one card to discard'); else doDiscard(d.ids[0]); }
+  else if(t.kind==='grp'){
+    const cs = [...t.el.querySelectorAll('[data-id]')].filter(x=>!d.ids.includes(x.dataset.id));
+    let idx = cs.findIndex(x=>{ const r=x.getBoundingClientRect(); return e.clientX < r.left + r.width*0.32; });
+    moveTo(d.ids, t.gi, idx<0 ? cs.length : idx);
+  }
+  else if(t.kind==='new') moveTo(d.ids, -1);
+  if(pendingRender){ pendingRender=false; render(); }
+}
+window.addEventListener('pointerup', e=>endDrag(e,true));
+window.addEventListener('pointercancel', e=>endDrag(e,false));
 async function copy(text, msg){ try{ await navigator.clipboard.writeText(text); toast(msg); }catch(e){ toast('Couldn’t copy. Long-press to copy instead.'); } }
 
 /* ---------- Hand arrangement ---------- */
@@ -353,7 +453,7 @@ function reconcile(hand){
   const placed = new Set(arr.flat());
   const fresh = hand.filter(c=>!placed.has(c.id)).map(c=>c.id);
   if(!arr.length){ autoSort(hand, V.wr); arrChanged(); return; }
-  if(fresh.length){ arr.push(fresh); sel = new Set(fresh); arrChanged(); }
+  if(fresh.length){ arr.push(fresh); freshIds = new Set(fresh); arrChanged(); }
 }
 function arrChanged(){ clearTimeout(arrTimer); arrTimer = setTimeout(()=>send({t:'arr', groups:arr}, true), 500); }
 
